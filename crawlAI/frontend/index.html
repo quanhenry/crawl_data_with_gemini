@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon Product Analyzer - AI Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        /* Input Section */
+        .input-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .input-group input {
+            flex: 1;
+            min-width: 300px;
+            padding: 15px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+
+        .input-group input::placeholder {
+            color: #666;
+        }
+
+        .btn-analyze {
+            padding: 15px 40px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-analyze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-analyze:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        /* Error */
+        .error {
+            display: none;
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .error h3 {
+            color: #ff4757;
+            margin-bottom: 10px;
+        }
+
+        .error p {
+            color: #ff6b7a;
+        }
+
+        /* Result Section */
+        .result {
+            display: none;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            color: #00d4ff;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Product Info */
+        .product-header {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .product-image {
+            width: 150px;
+            height: 150px;
+            border-radius: 12px;
+            object-fit: contain;
+            background: #fff;
+            padding: 10px;
+        }
+
+        .product-image.placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .product-details h3 {
+            color: #fff;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .product-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .meta-item {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .meta-item strong {
+            color: #00d4ff;
+        }
+
+        /* Features */
+        .features-list {
+            list-style: none;
+        }
+
+        .features-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .features-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #00d4ff;
+        }
+
+        .features-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* AI Content */
+        .ai-content {
+            line-height: 1.8;
+            color: #ccc;
+        }
+
+        .ai-content p {
+            margin-bottom: 15px;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(123, 44, 191, 0.1));
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .summary-box h4 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #666;
+        }
+
+        .footer a {
+            color: #00d4ff;
+            text-decoration: none;
+        }
+
+        /* Tech Stack Badge */
+        .tech-stack {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .product-header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .product-meta {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🛒 Amazon Product Analyzer</h1>
+            <p>Nhập link sản phẩm Amazon → AI tự động tạo bài viết review tiếng Việt</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="input-section">
+            <div class="input-group">
+                <input
+                    type="url"
+                    id="urlInput"
+                    placeholder="Dán link Amazon vào đây (VD: https://www.amazon.com/dp/B0BSHF7WHW)"
+                >
+                <button class="btn-analyze" id="analyzeBtn" onclick="analyzeProduct()">
+                    🔍 Phân tích
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Đang crawl dữ liệu và tạo nội dung AI...</p>
+            <p style="font-size: 0.9rem; margin-top: 10px; color: #666;">Quá trình này có thể mất 10-20 giây</p>
+        </div>
+
+        <!-- Error -->
+        <div class="error" id="error">
+            <h3>⚠️ Có lỗi xảy ra</h3>
+            <p id="errorMessage"></p>
+        </div>
+
+        <!-- Result -->
+        <div class="result" id="result">
+            <!-- Product Info Card -->
+            <div class="card">
+                <h2>📦 Thông tin sản phẩm</h2>
+                <div class="product-header">
+                    <img id="productImage" class="product-image" src="" alt="Product">
+                    <div class="product-details">
+                        <h3 id="productTitle"></h3>
+                        <div class="product-meta">
+                            <span class="meta-item"><strong>Giá:</strong> <span id="productPrice"></span></span>
+                            <span class="meta-item"><strong>Rating:</strong> <span id="productRating"></span></span>
+                            <span class="meta-item"><strong>Reviews:</strong> <span id="productReviews"></span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Card -->
+            <div class="card" id="featuresCard">
+                <h2>✨ Tính năng nổi bật</h2>
+                <ul class="features-list" id="featuresList"></ul>
+            </div>
+
+            <!-- AI Generated Content Card -->
+            <div class="card">
+                <h2>🤖 Bài viết do AI tạo (Tiếng Việt)</h2>
+
+                <div class="summary-box">
+                    <h4>📝 Tóm tắt</h4>
+                    <p id="summary"></p>
+                </div>
+
+                <div class="ai-content" id="aiContent"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_URL = '/api/analyze';
+
+        async function analyzeProduct() {
+            const urlInput = document.getElementById('urlInput');
+            const url = urlInput.value.trim();
+
+            // Validate
+            if (!url) {
+                showError('Vui lòng nhập link sản phẩm Amazon');
+                return;
+            }
+
+            if (!url.includes('amazon')) {
+                showError('Link không hợp lệ. Vui lòng nhập link từ Amazon.');
+                return;
+            }
+
+            // Show loading
+            hideError();
+            hideResult();
+            showLoading();
+            disableButton();
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url }),
+                });
+
+                const data = await response.json();
+
+                hideLoading();
+                enableButton();
+
+                if (data.status === 'success') {
+                    displayResult(data);
+                } else {
+                    showError(data.message || 'Có lỗi xảy ra khi phân tích sản phẩm');
+                }
+
+            } catch (error) {
+                hideLoading();
+                enableButton();
+                showError('Không thể kết nối đến server. Vui lòng kiểm tra server đã chạy chưa.');
+                console.error('Error:', error);
+            }
+        }
+
+        function displayResult(data) {
+            const product = data.product;
+            const content = data.generated_content;
+
+            // Product info
+            document.getElementById('productTitle').textContent = product.title || 'N/A';
+            document.getElementById('productPrice').textContent = product.price || 'N/A';
+            document.getElementById('productRating').textContent = product.rating || 'N/A';
+            document.getElementById('productReviews').textContent = product.review_count || 'N/A';
+
+            // Product image
+            const imgElement = document.getElementById('productImage');
+            if (product.image_url) {
+                imgElement.src = product.image_url;
+                imgElement.classList.remove('placeholder');
+            } else {
+                imgElement.src = '';
+                imgElement.classList.add('placeholder');
+                imgElement.alt = 'No image';
+            }
+
+            // Features
+            const featuresList = document.getElementById('featuresList');
+            const featuresCard = document.getElementById('featuresCard');
+            featuresList.innerHTML = '';
+
+            if (product.features && product.features.length > 0) {
+                product.features.forEach(feature => {
+                    const li = document.createElement('li');
+                    li.textContent = feature;
+                    featuresList.appendChild(li);
+                });
+                featuresCard.style.display = 'block';
+            } else {
+                featuresCard.style.display = 'none';
+            }
+
+            // AI Content
+            document.getElementById('summary').textContent = content.summary;
+
+            // Convert newlines to paragraphs - hỗ trợ cả \n và \n\n
+            let reviewText = content.vietnamese_review || '';
+            // Thay thế \n\n thành marker, rồi \n thành <br>, rồi marker thành </p><p>
+            const reviewHtml = reviewText
+                .split(/\n\n+/)  // Split theo 2+ newlines
+                .filter(p => p.trim())
+                .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)  // Thay \n đơn thành <br>
+                .join('');
+            document.getElementById('aiContent').innerHTML = reviewHtml || '<p>Không có nội dung</p>';
+
+            showResult();
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('error').classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.remove('active');
+        }
+
+        function showResult() {
+            document.getElementById('result').classList.add('active');
+        }
+
+        function hideResult() {
+            document.getElementById('result').classList.remove('active');
+        }
+
+        function disableButton() {
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Đang xử lý...';
+        }
+
+        function enableButton() {
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = false;
+            btn.textContent = '🔍 Phân tích';
+        }
+
+        // Enter key to submit
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeProduct();
+            }
+        });
+    </script>
+</body>
+</html>
